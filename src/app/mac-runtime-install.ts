@@ -20,7 +20,10 @@ export const managedRoot = () => path.join(app.getPath("userData"), "runtime", c
 export function runTool(command: string, args: string[], timeout = 120000, env?: NodeJS.ProcessEnv) {
     return new Promise<string>((resolve, reject) => {
         execFile(command, args, { timeout, env, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
-            if (err) reject(new Error("호환 환경 명령 실행 실패: " + path.basename(command)));
+            if (err) {
+                const result = err.killed ? "시간 초과" : err.code ?? err.signal ?? "오류";
+                reject(new Error(`호환 환경 명령 실행 실패: ${path.basename(command)} (${result})`));
+            }
             else resolve(stdout);
         });
     });

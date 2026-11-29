@@ -4,10 +4,9 @@ import path from "path";
 import { execFile } from "child_process";
 import { candidate, findManagedWine, installManagedWine, runTool } from "./mac-runtime-install";
 import logger from "electron-log/main";
-import os from "os";
 
 const diagnostics = {
-    macOS: os.version(),
+    macOS: process.platform === "darwin" ? process.getSystemVersion() : null,
     architecture: process.arch,
     launcher: app.getVersion(),
     wine: "확인 전",
@@ -74,7 +73,8 @@ export async function ensureMacRuntime(interactive = true) {
         recordMacStage("Wine 실행 확인");
         return runtime;
     } catch (error) {
-        const detail = error instanceof Error ? error.message : "호환 환경 확인 실패";
+        const detail = error instanceof Error && !("path" in error)
+            ? error.message : "호환 환경 파일에 접근할 수 없습니다.";
         recordMacStage("호환 환경 오류", detail);
         throw error;
     }

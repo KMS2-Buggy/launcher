@@ -121,6 +121,7 @@ app.on("ready", () => {
         Menu.setApplicationMenu(Menu.buildFromTemplate([
             { role: "appMenu" },
             { role: "editMenu" },
+            { role: "viewMenu" },
             { role: "windowMenu" },
             {
                 label: "도움말",
@@ -128,6 +129,10 @@ app.on("ready", () => {
                     { label: "macOS 진단 정보 복사", click: () => {
                         clipboard.writeText(getMacDiagnostics());
                         void dialog.showMessageBox({ message: "macOS 진단 정보를 복사했습니다." });
+                    } },
+                    { label: "호환 환경 폴더 열기", click: async () => {
+                        const error = await shell.openPath(app.getPath("userData"));
+                        if (error) await dialog.showMessageBox({ message: "런처 데이터 폴더를 열 수 없습니다." });
                     } },
                     { label: "Rosetta 설치 안내", click: () => {
                         void shell.openExternal("https://support.apple.com/ko-kr/102527");

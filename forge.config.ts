@@ -21,6 +21,7 @@ const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
     ...(process.platform === "win32" ? { icon: "./images/icon.ico" } : {}),
+    ...(process.platform === "darwin" ? { icon: "./images/icon.icns" } : {}),
     extraResource: [
         patcherFiles.map((file) => path.join(patcherDir, file)),
         downloaderFiles.map((file) => path.join(downloaderDir, file)),

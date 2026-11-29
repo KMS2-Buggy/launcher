@@ -149,7 +149,18 @@ ipcMain.handle("launch-client", async (_, serverId) => {
         clientProcess.on("error", () => logger.error("Client process error"));
         if (mac) {
             recordMacStage("게임 프로세스 시작 요청 완료");
-            clientProcess.once("exit", (code, signal) => recordMacStage("게임 프로세스 종료", null, code, signal));
+            const earlyExit = await new Promise<boolean>(resolve => {
+                const gracePeriod = setTimeout(() => resolve(false), 2500);
+                clientProcess.once("exit", (code, signal) => {
+                    clearTimeout(gracePeriod);
+                    recordMacStage("게임 프로세스 종료", null, code, signal);
+                    resolve(true);
+                });
+            });
+            if (earlyExit) {
+                clientProcess.unref();
+                return [false, "Wine 게임 프로세스가 바로 종료되었습니다. 도움말에서 macOS 진단 정보를 확인하세요."];
+            }
         }
         clientProcess.unref();
     } catch (error) {
