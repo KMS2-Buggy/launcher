@@ -1,6 +1,6 @@
 # MapleStory2 Launcher macOS 프리뷰
 
-Apple Silicon(M1 이상)용 테스트 빌드입니다. 게임 로그인 화면과 서버 접속은 실기기에서 확인해야 합니다. 앱은 기존 Windows 클라이언트와 같은 GitHub Releases 매니페스트를 사용합니다.
+Apple Silicon(M1 이상)용 테스트 빌드입니다. 게임 로그인 화면과 서버 접속은 macOS에서 확인해야 합니다. 앱은 기존 Windows 클라이언트와 같은 GitHub Releases 매니페스트를 사용합니다.
 
 ## 설치와 최초 실행
 
