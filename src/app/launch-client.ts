@@ -8,7 +8,7 @@ import { APP_CONFIG, SaveConfig } from "./config";
 import { t } from "i18next";
 import { APP_DATA_PATH } from "./app";
 import logger from "electron-log/main";
-import { getMacLaunch, getMacRuntime } from "./mac-runtime";
+import { getMacLaunch, ensureMacRuntime } from "./mac-runtime";
 
 const AgarciumClient = app.isPackaged
     ? path.join(process.resourcesPath, "./AgarciumClient.dll")
@@ -88,7 +88,7 @@ ipcMain.handle("pre-launch-checks", async (_, serverId) => {
 
     if (process.platform === "darwin") {
         try {
-            getMacRuntime();
+            await ensureMacRuntime();
         } catch (error) {
             return [false, error instanceof Error ? error.message : "Wine runtime unavailable"];
         }
@@ -153,11 +153,14 @@ ipcMain.handle("launch-client", async (_, serverId) => {
             clientProcess.once("spawn", resolve);
         });
         clientProcess.on("error", () => logger.error("Client process error"));
+        if (mac) {
+            logger.info("[MAC] game process spawned (not proof of rendering)");
+            clientProcess.once("exit", (code, signal) => logger.info("[MAC] game process exited", { code, signal }));
+        }
         clientProcess.unref();
     } catch (error) {
         logger.error("Failed to launch client");
-        return [false, process.platform === "darwin" && error instanceof Error
-            ? error.message : t("main.launch.client.error", "Error launching client")];
+        return [false, t("main.launch.client.error", "Error launching client")];
     }
 
     // Set the last played time

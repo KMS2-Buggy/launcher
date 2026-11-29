@@ -21,9 +21,25 @@ jobs:
         run: test "$(uname -m)" = arm64
       - run: pnpm install --frozen-lockfile
       - run: pnpm make --platform=darwin --arch=arm64
+      - name: Create preview DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$(find out -maxdepth 2 -type d -name '*.app' -print -quit)"
+          test -n "$app"
+          test -x "$app/Contents/MacOS/MapleStory2 Launcher"
+          stage="$(mktemp -d)"
+          ditto "$app" "$stage/MapleStory2 Launcher.app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname "MS2 Launcher Preview" -srcfolder "$stage" -format UDZO -ov out/ms2-macos-arm64-preview.dmg
+          hdiutil verify out/ms2-macos-arm64-preview.dmg
+          shasum -a 256 out/ms2-macos-arm64-preview.dmg > out/ms2-macos-arm64-preview.dmg.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: ms2-macos-arm64-preview
-          path: out/make/zip/darwin/arm64/*.zip
+          path: |
+            out/make/zip/darwin/arm64/*.zip
+            out/ms2-macos-arm64-preview.dmg
+            out/ms2-macos-arm64-preview.dmg.sha256
           if-no-files-found: error
           retention-days: 7

@@ -2,14 +2,16 @@ import { app } from "electron";
 import fs from "fs";
 import path from "path";
 import { execFile } from "child_process";
+import { findWine, managedRoot, installManagedWine } from "./mac-runtime-install";
+import logger from "electron-log/main";
+import os from "os";
 
 export function getMacRuntime() {
     if (process.platform !== "darwin" || process.arch !== "arm64") {
         throw new Error("이 macOS 테스트 빌드는 Apple Silicon(arm64) 전용입니다.");
     }
 
-    // Phase 1: use an explicitly selected or independently installed Wine.
-    // Do not download or execute an unverified third-party runtime.
+    // Prefer explicit override, then the pinned managed runtime, then local Wine.
     const roots = [
         path.join(app.getPath("userData"), "runtime", "wine", "bin"),
         "/opt/homebrew/bin",
@@ -23,6 +25,7 @@ export function getMacRuntime() {
     const candidates = [
         ...(process.env.MS2_WINE_BIN && path.isAbsolute(process.env.MS2_WINE_BIN)
             ? [process.env.MS2_WINE_BIN] : []),
+        ...(findWine(managedRoot()) ? [findWine(managedRoot())] : []),
         ...roots.flatMap(root => ["wine", "wine64"].map(bin => path.join(root, bin))),
     ];
     const wine = candidates.find(candidate => {
@@ -46,8 +49,15 @@ export function getMacRuntime() {
     return { wine, env };
 }
 
+export async function ensureMacRuntime() {
+    if (process.platform !== "darwin" || process.arch !== "arm64") throw new Error("Apple Silicon macOS 전용입니다.");
+    logger.info("[MAC] environment", { architecture: process.arch, osRelease: os.release(), launcher: app.getVersion() });
+    try { return getMacRuntime(); } catch { await installManagedWine(); }
+    return getMacRuntime();
+}
+
 export async function getMacLaunch(exePath: string, args: string[], modsPath: string) {
-    const { wine, env } = getMacRuntime();
+    const { wine, env } = await ensureMacRuntime();
     fs.mkdirSync(modsPath, { recursive: true });
     const windowsModsPath = await new Promise<string>((resolve, reject) => {
         execFile(wine, ["winepath", "-w", modsPath], { env, timeout: 120000, maxBuffer: 1024 * 1024 }, (error, stdout) => {
@@ -63,6 +73,7 @@ export async function getMacLaunch(exePath: string, args: string[], modsPath: st
             resolve(result);
         });
     });
+    logger.info("[MAC] Wine path conversion completed");
     return {
         command: wine,
         args: [exePath, ...args.filter(Boolean).map(arg =>
