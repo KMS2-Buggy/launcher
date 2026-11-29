@@ -25,3 +25,22 @@
 - [Actions 46295010445](https://github.com/buggywhiletrue/launcher/actions/runs/46295010445)에서 `2926e0f`의 macOS ARM64 DMG·ZIP 및 Windows x64 Setup 실행 파일 생성 성공.
 - macOS 검증 로그에서 패키징된 렌더러와 preload 초기화, Wine 다운로드와 설치, 전용 prefix 초기화, 한글·공백 경로 변환 및 Wine으로 실행한 Windows `cmd`의 정상 종료를 확인.
 - 권장 다운로드 위치와 모드 경로 결합을 한글·공백이 있는 macOS 경로, Windows 경로, macOS 루트 경로로 별도 확인.
+
+## 호환 후보 비교
+
+| 후보 | 적용 판단 | 공개 자료 |
+| --- | --- | --- |
+| Wine Stable / Gcenx Wine Staging | 동일 업스트림의 Stable은 비교 대상으로 유지. 현재 Staging 11.21 x64는 Rosetta와 함께 설치 및 기본 Windows 명령을 검증했고, 게임 실행은 검증 대기. | [Wine macOS 패키지](https://github.com/Gcenx/macOS_Wine_builds), [11.21 릴리스](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.21) |
+| WineCX | 공개 소스로 재현할 수 있는 버전과 구성요소별 라이선스를 확인해 별도 prefix에서 비교 가능. 상용 CrossOver 설치 및 구매는 프리뷰 요구사항에서 제외. | [CodeWeavers 소스 공개](https://www.codeweavers.com/crossover/source) |
+| Whisky | Apple Silicon 지원 사례. 프로젝트가 유지보수 종료를 공지해 기본 환경으로 채택하지 않음. | [Whisky 저장소](https://github.com/Whisky-App/Whisky) |
+| DXVK-macOS / MoltenVK | DXVK-macOS 공개 릴리스의 대상은 D3D10/11. MoltenVK는 Vulkan 호출을 Metal로 변환. Khronos의 Apple Silicon 권장 구현은 KosmicKrisp로 바뀌었으므로 게임의 실제 그래픽 API, Wine과의 호환성 및 유지보수 상태를 확인한 뒤 평가. | [DXVK-macOS 릴리스](https://github.com/Gcenx/DXVK-macOS/releases), [MoltenVK](https://github.com/KhronosGroup/MoltenVK) |
+| D3DMetal | 사용 및 재배포 권한을 확인할 때까지 프리뷰에서 제외. 공개 Wine 소스의 라이선스와 Apple 그래픽 구성요소의 조건을 별도로 검토해야 함. | [Apple Game Porting Toolkit](https://developer.apple.com/games/), [도구 배포 라이선스 안내](https://github.com/Gcenx/game-porting-toolkit/releases) |
+
+선정 기준은 재현 가능한 배포처와 체크섬, Apple Silicon에서의 기본 프로세스 실행 결과입니다. `MapleStory2.exe`와 두 패치 DLL, 그래픽 API를 함께 검증한 후보는 아직 없습니다.
+
+## 실기기 테스트에 사용할 빌드
+
+- 코드 기준 `a98d7d301d82e12f0071780067a76b941be59aa6`. [Actions 46295581481](https://github.com/buggywhiletrue/launcher/actions/runs/46295581481) 성공.
+- ARM64 앱 렌더러와 preload, 관리형 Wine 설치와 초기화, 한글·공백 경로 변환, Windows `cmd` 정상 종료 및 Windows x64 Setup 생성 확인.
+- [DMG·ZIP·SHA256SUMS 다운로드](https://github.com/buggywhiletrue/launcher/actions/runs/46295581481/artifacts/15324241523). Actions 기준 보관 만료 예정은 한국 시간 2026-12-07 03:32.
+- 물리 Mac의 Finder 설치·Gatekeeper 동작, 게임 데이터 전체 신규 다운로드·XML 업데이트, 실제 DLL 로딩·그래픽 초기화·로그인·서버 접속은 실기기 테스트에서 확인합니다. [설치 및 테스트 안내](macos-preview.md)
