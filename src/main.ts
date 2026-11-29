@@ -14,7 +14,8 @@ import { updateElectronApp } from "update-electron-app";
 import { InitApp } from "./app/app";
 import { SaveConfig } from "./app/config";
 import { KillDownloadClient } from "./app/download-client";
-updateElectronApp();
+// Experimental macOS ZIP builds do not use the Windows update feed.
+if (process.platform === "win32") updateElectronApp();
 // #endregion
 
 // #region Switches

@@ -10,7 +10,8 @@ import { useAppState } from "../AppState";
 export const ClientPath = () => {
     const { clientPath } = useAppState();
 
-    const path = clientPath.split("\\");
+    const path = clientPath.split(clientPath.startsWith("/") ? "/" : "\\");
+
     const pathPartsLength = path.length;
 
     return (

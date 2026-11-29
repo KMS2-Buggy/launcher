@@ -20,7 +20,7 @@ const downloaderFiles = fs.readdirSync(downloaderDir);
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    icon: "./images/icon.ico",
+    ...(process.platform === "win32" ? { icon: "./images/icon.ico" } : {}),
     extraResource: [
         patcherFiles.map((file) => path.join(patcherDir, file)),
         downloaderFiles.map((file) => path.join(downloaderDir, file)),

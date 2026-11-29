@@ -8,6 +8,7 @@ import { APP_CONFIG, SaveConfig } from "./config";
 import { t } from "i18next";
 import { APP_DATA_PATH } from "./app";
 import logger from "electron-log/main";
+import { getMacLaunch, getMacRuntime } from "./mac-runtime";
 
 const AgarciumClient = app.isPackaged
     ? path.join(process.resourcesPath, "./AgarciumClient.dll")
@@ -85,6 +86,16 @@ ipcMain.handle("pre-launch-checks", async (_, serverId) => {
         return [false, t("main.launch.client.not.found", "Client not found")];
     }
 
+    if (process.platform === "darwin") {
+        try {
+            getMacRuntime();
+        } catch (error) {
+            return [false, error instanceof Error ? error.message : "Wine runtime unavailable"];
+        }
+    } else if (process.platform !== "win32") {
+        return [false, "This platform is not supported yet."];
+    }
+
     // Backup NxCharacter64.dll to NxCharacter64.dll.bak
     const backupPath = path.join(clientPath, "x64", "NxCharacter64.dll.bak");
     if (!fs.existsSync(backupPath)) {
@@ -102,6 +113,7 @@ ipcMain.handle("pre-launch-checks", async (_, serverId) => {
 
 ipcMain.handle("launch-client", async (_, serverId) => {
     const server = APP_CONFIG.servers.find((server) => server.id === serverId);
+    if (!server || !APP_CONFIG.clientPath) return [false, "Server or client path not configured"];
     const clientPath = APP_CONFIG.clientPath;
     const modsPath = path.join(APP_DATA_PATH, "mods");
     const exePath = path.join(clientPath, "x64", "MapleStory2.exe");
@@ -124,15 +136,28 @@ ipcMain.handle("launch-client", async (_, serverId) => {
     ];
 
     try {
-        const clientProcess = child_process.spawn(exePath, args, {
-            detached: true,
+        if (process.platform !== "darwin" && process.platform !== "win32") {
+            return [false, "This platform is not supported yet."];
+        }
+        const mac = process.platform === "darwin"
+            ? await getMacLaunch(exePath, args, modsPath)
+            : null;
+        const clientProcess = child_process.spawn(
+            mac ? mac.command : exePath,
+            mac ? mac.args : args,
+            mac ? { detached: true, stdio: "ignore", env: mac.env, cwd: mac.cwd }
+                : { detached: true },
+        );
+        await new Promise<void>((resolve, reject) => {
+            clientProcess.once("error", reject);
+            clientProcess.once("spawn", resolve);
         });
-
-        // Minimize the client window
+        clientProcess.on("error", () => logger.error("Client process error"));
         clientProcess.unref();
     } catch (error) {
-        logger.error("Failed to launch client:", error);
-        return [false, t("main.launch.client.error", "Error launching client")];
+        logger.error("Failed to launch client");
+        return [false, process.platform === "darwin" && error instanceof Error
+            ? error.message : t("main.launch.client.error", "Error launching client")];
     }
 
     // Set the last played time
