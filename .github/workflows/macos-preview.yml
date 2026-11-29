@@ -31,13 +31,48 @@ jobs:
           ln -s /Applications "$stage/Applications"
           hdiutil create -volname "MS2 Launcher Preview" -srcfolder "$stage" -format UDZO -ov out/ms2-macos-arm64-preview.dmg
           hdiutil verify out/ms2-macos-arm64-preview.dmg
-          shasum -a 256 out/ms2-macos-arm64-preview.dmg > out/ms2-macos-arm64-preview.dmg.sha256
+          zip_files=(out/make/zip/darwin/arm64/*.zip)
+          test "${#zip_files[@]}" = 1
+          test -s "${zip_files[0]}"
+          cp "${zip_files[0]}" out/ms2-macos-arm64-preview.zip
+          (cd out && shasum -a 256 ms2-macos-arm64-preview.dmg ms2-macos-arm64-preview.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: ms2-macos-arm64-preview
           path: |
-            out/make/zip/darwin/arm64/*.zip
+            out/ms2-macos-arm64-preview.zip
             out/ms2-macos-arm64-preview.dmg
-            out/ms2-macos-arm64-preview.dmg.sha256
+            out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+      - name: Prepare Rosetta on the hosted runner
+        run: |
+          if ! arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
+      - name: Verify packaged launcher, Wine installation and Windows process
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$(find out -maxdepth 2 -type d -name '*.app' -print -quit)"
+          file "$app/Contents/MacOS/MapleStory2 Launcher" | grep -F arm64
+          "$app/Contents/MacOS/MapleStory2 Launcher" --ms2-ci-smoke-test
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm make --platform=win32 --arch=x64
+      - name: Verify Windows installer
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem out/make -Recurse -Filter '*Setup.exe')
+          if ($installers.Count -eq 0 -or $installers[0].Length -eq 0) {
+            throw 'Windows installer was not produced'
+          }

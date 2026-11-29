@@ -17,9 +17,9 @@ export const candidate = {
 
 export const managedRoot = () => path.join(app.getPath("userData"), "runtime", candidate.version);
 
-export function runTool(command: string, args: string[], timeout = 120000) {
+export function runTool(command: string, args: string[], timeout = 120000, env?: NodeJS.ProcessEnv) {
     return new Promise<string>((resolve, reject) => {
-        execFile(command, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+        execFile(command, args, { timeout, env, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
             if (err) reject(new Error("호환 환경 명령 실행 실패: " + path.basename(command)));
             else resolve(stdout);
         });
@@ -41,18 +41,18 @@ export function findWine(root: string): string | undefined {
 
 let pending: Promise<void> | undefined;
 
-async function install() {
+async function install(interactive: boolean) {
     const parent = path.dirname(managedRoot());
     await fs.promises.mkdir(parent, { recursive: true, mode: 0o700 });
-    if (findWine(managedRoot())) return;
+    if (findManagedWine()) return;
     // Require explicit consent before downloading and executing experimental software.
-    const consent = await dialog.showMessageBox({
+    const consent = interactive ? await dialog.showMessageBox({
         type: "question", buttons: ["설치", "취소"], defaultId: 0, cancelId: 1,
         title: "macOS 호환 환경",
         message: "게임 실행을 위해 실험용 Wine 환경을 설치하시겠습니까?",
         detail: "공개 Wine Staging 11.21 배포본(약 228 MB)을 다운로드하고 SHA-256을 검증합니다. Apple Silicon의 Rosetta 2가 필요할 수 있으며 게임 호환성은 아직 검증되지 않았습니다.",
-    });
-    if (consent.response !== 0) throw new Error("Wine 설치가 취소되었습니다.");
+    }) : undefined;
+    if (consent && consent.response !== 0) throw new Error("Wine 설치가 취소되었습니다.");
     try {
         await runTool("/usr/bin/arch", ["-x86_64", "/usr/bin/true"], 15000);
     } catch {
@@ -85,13 +85,43 @@ async function install() {
             throw new Error("Runtime integrity mismatch");
         }
         stage = "extract";
+        const entries = await runTool("/usr/bin/tar", ["-tf", archive], 180000);
+        const rootEntry = "Wine Staging.app";
+        if (!entries.trim() || entries.trimEnd().split("\n").some(entry =>
+            (entry !== rootEntry && !entry.startsWith(rootEntry + "/")) ||
+            entry.split("/").includes("..")
+        )) throw new Error("Unsupported archive layout");
         await fs.promises.mkdir(extracted, { mode: 0o700 });
         // Only extract the exact, pinned upstream archive, not arbitrary URLs.
         await runTool("/usr/bin/tar", ["-xf", archive, "-C", extracted], 180000);
-        if (!findWine(extracted)) throw new Error("Unsupported archive layout");
+        const wine = findWine(extracted);
+        if (!wine) throw new Error("Wine executable missing");
+        const realWine = await fs.promises.realpath(wine);
+        const realRoot = await fs.promises.realpath(extracted);
+        if (!realWine.startsWith(realRoot + path.sep)) throw new Error("Invalid Wine executable path");
+        stage = "runtime-check";
+        await runTool(wine, ["--version"], 15000);
+        await fs.promises.writeFile(path.join(extracted, ".verified-sha256"), candidate.sha256, { flag: "wx" });
         stage = "install";
-        if (fs.existsSync(managedRoot())) throw new Error("Existing incomplete runtime; manual inspection required");
-        await fs.promises.rename(extracted, managedRoot());
+        if (findManagedWine()) return;
+        // Preserve any previous installation until the replacement passes verification.
+        const previous = path.join(parent, path.basename(temp) + "-previous");
+        try {
+            await fs.promises.rename(managedRoot(), previous);
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        }
+        try {
+            await fs.promises.rename(extracted, managedRoot());
+        } catch (error) {
+            if (fs.existsSync(previous)) {
+                if (!fs.existsSync(managedRoot())) await fs.promises.rename(previous, managedRoot());
+            }
+            throw error;
+        }
+        await fs.promises.rm(previous, { recursive: true, force: true }).catch(() => {
+            logger.warn("[MAC] previous runtime cleanup failed");
+        });
         logger.info("[MAC] runtime installed", candidate.version);
     } catch {
         logger.error("[MAC] runtime setup failed", stage);
@@ -102,10 +132,20 @@ async function install() {
     }
 }
 
-export async function installManagedWine() {
+export function findManagedWine() {
+    try {
+        const root = managedRoot();
+        if (fs.readFileSync(path.join(root, ".verified-sha256"), "utf8") === candidate.sha256) {
+            return findWine(root);
+        }
+    } catch { /* Incomplete or missing installation */ }
+    return undefined;
+}
+
+export async function installManagedWine(interactive = true) {
     if (process.platform !== "darwin" || process.arch !== "arm64") {
         throw new Error("Apple Silicon macOS 전용 기능입니다.");
     }
-    if (!pending) pending = install().finally(() => { pending = undefined; });
+    if (!pending) pending = install(interactive).finally(() => { pending = undefined; });
     await pending;
 }

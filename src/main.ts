@@ -1,5 +1,7 @@
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, Menu, shell } from "electron";
 import path from "node:path";
+import { getMacDiagnostics, getMacLaunch } from "./app/mac-runtime";
+import { runTool } from "./app/mac-runtime-install";
 
 // #region Squirrel Installer
 import started from "electron-squirrel-startup";
@@ -25,6 +27,10 @@ app.commandLine.appendSwitch(
 );
 // #endregion
 
+const macSmokeTest = process.platform === "darwin" &&
+    process.env.GITHUB_ACTIONS === "true" &&
+    process.argv.includes("--ms2-ci-smoke-test");
+
 const createWindow = () => {
     // Create the browser window.
     const mainWindow = new BrowserWindow({
@@ -39,6 +45,38 @@ const createWindow = () => {
             preload: path.join(__dirname, "preload.js"),
         },
     });
+
+    if (macSmokeTest) {
+        const deadline = setTimeout(() => app.exit(1), 6 * 60 * 1000);
+        mainWindow.webContents.once("render-process-gone", () => app.exit(1));
+        mainWindow.webContents.once("did-fail-load", () => app.exit(1));
+        mainWindow.webContents.once("did-finish-load", async () => {
+            try {
+                for (let attempt = 0; attempt < 60; attempt++) {
+                    const ready = await mainWindow.webContents.executeJavaScript(
+                        'Boolean(window.electron && document.querySelector("#root h1"))',
+                    );
+                    if (ready) break;
+                    if (attempt === 59) throw new Error("Renderer or preload did not load");
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                console.info("[MS2 CI] Renderer and preload ready");
+                const scratch = path.join(app.getPath("userData"), "테스트 폴더");
+                const launch = await getMacLaunch(
+                    path.join(scratch, "MapleStory2.exe"), ["--mods=placeholder"],
+                    path.join(scratch, "모드 경로"), false,
+                );
+                if (!launch.args[1]?.includes("모드 경로")) throw new Error("Unicode path conversion failed");
+                await runTool(launch.command, ["cmd", "/c", "exit", "0"], 30000, launch.env);
+                console.info("[MS2 CI] Wine initialized and Windows cmd exited successfully");
+                clearTimeout(deadline);
+                app.exit(0);
+            } catch (error) {
+                console.error("[MS2 CI]", error, getMacDiagnostics());
+                app.exit(1);
+            }
+        });
+    }
 
     // and load the index.html of the app.
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -78,7 +116,28 @@ const createWindow = () => {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.on("ready", createWindow);
+app.on("ready", () => {
+    if (process.platform === "darwin") {
+        Menu.setApplicationMenu(Menu.buildFromTemplate([
+            { role: "appMenu" },
+            { role: "editMenu" },
+            { role: "windowMenu" },
+            {
+                label: "도움말",
+                submenu: [
+                    { label: "macOS 진단 정보 복사", click: () => {
+                        clipboard.writeText(getMacDiagnostics());
+                        void dialog.showMessageBox({ message: "macOS 진단 정보를 복사했습니다." });
+                    } },
+                    { label: "Rosetta 설치 안내", click: () => {
+                        void shell.openExternal("https://support.apple.com/ko-kr/102527");
+                    } },
+                ],
+            },
+        ]));
+    }
+    createWindow();
+});
 
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits

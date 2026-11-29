@@ -34,7 +34,7 @@ const config: ForgeConfig = {
       copyright: "MIT License Copyright © 2025 shuabritze",
       iconUrl:
         "https://raw.githubusercontent.com/shuabritze/mushroom-launcher/refs/heads/main/images/icon.ico",
-      setupIcon: "./images/installericon.ico",
+      setupIcon: "./images/installerIcon.ico",
     }),
     new MakerZIP({}, ["darwin"]),
     new MakerRpm({}),

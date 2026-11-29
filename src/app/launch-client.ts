@@ -8,7 +8,7 @@ import { APP_CONFIG, SaveConfig } from "./config";
 import { t } from "i18next";
 import { APP_DATA_PATH } from "./app";
 import logger from "electron-log/main";
-import { getMacLaunch, ensureMacRuntime } from "./mac-runtime";
+import { getMacLaunch, recordMacStage } from "./mac-runtime";
 
 const AgarciumClient = app.isPackaged
     ? path.join(process.resourcesPath, "./AgarciumClient.dll")
@@ -86,13 +86,7 @@ ipcMain.handle("pre-launch-checks", async (_, serverId) => {
         return [false, t("main.launch.client.not.found", "Client not found")];
     }
 
-    if (process.platform === "darwin") {
-        try {
-            await ensureMacRuntime();
-        } catch (error) {
-            return [false, error instanceof Error ? error.message : "Wine runtime unavailable"];
-        }
-    } else if (process.platform !== "win32") {
+    if (process.platform !== "darwin" && process.platform !== "win32") {
         return [false, "This platform is not supported yet."];
     }
 
@@ -154,12 +148,19 @@ ipcMain.handle("launch-client", async (_, serverId) => {
         });
         clientProcess.on("error", () => logger.error("Client process error"));
         if (mac) {
-            logger.info("[MAC] game process spawned (not proof of rendering)");
-            clientProcess.once("exit", (code, signal) => logger.info("[MAC] game process exited", { code, signal }));
+            recordMacStage("게임 프로세스 시작 요청 완료");
+            clientProcess.once("exit", (code, signal) => recordMacStage("게임 프로세스 종료", null, code, signal));
         }
         clientProcess.unref();
     } catch (error) {
         logger.error("Failed to launch client");
+        if (process.platform === "darwin") {
+            // Spawn errors can contain the original command and authentication arguments.
+            if (error instanceof Error && !("spawnargs" in error) && !("path" in error)) {
+                return [false, error.message];
+            }
+            recordMacStage("게임 프로세스 시작 실패", "게임 실행 명령 실패");
+        }
         return [false, t("main.launch.client.error", "Error launching client")];
     }
 
