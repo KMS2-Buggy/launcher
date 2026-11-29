@@ -1,3 +1,4 @@
+import { localChildPath } from "../../lib/local-path";
 import { Download, DownloadIcon, Folder, GithubIcon, Link } from "lucide-react";
 import {
     Sheet,
@@ -125,7 +126,7 @@ export const DownloadSheet = () => {
                                             await window.electron.getAppDataPath();
                                         setPathError("");
                                         setClientPath(
-                                            `${appDataPath}\\appdata`,
+                                            localChildPath(appDataPath, "appdata"),
                                         );
                                     }}
                                 >

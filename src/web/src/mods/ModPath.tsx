@@ -6,29 +6,27 @@ import {
     BreadcrumbLink,
     BreadcrumbSeparator,
 } from "../../components/ui/breadcrumb";
-import { useAppState } from "../AppState";
+import { localChildPath, localPathSeparator } from "../../lib/local-path";
 
 export const ModsPath = () => {
-    // const { clientPath } = useAppState();
-
-    const [modsPath, setModsPath] = useState<string[]>([]);
+    const [modsPath, setModsPath] = useState("");
 
     useEffect(() => {
         (async () => {
             const path = await window.electron.getAppDataPath();
 
-            const modPath = `${path}\\mods`;
-
-            setModsPath(modPath.split("\\"));
+            setModsPath(localChildPath(path, "mods"));
         })();
     }, []);
+
+    const parts = modsPath ? modsPath.split(localPathSeparator(modsPath)) : [];
 
     return (
         <>
             <Breadcrumb>
                 <BreadcrumbList>
-                    {modsPath.map((part, index) => {
-                        const isLast = index === modsPath.length - 1;
+                    {parts.map((part, index) => {
+                        const isLast = index === parts.length - 1;
                         return (
                             <BreadcrumbItem key={index}>
                                 <BreadcrumbLink
@@ -36,13 +34,13 @@ export const ModsPath = () => {
                                     onClick={(e) => {
                                         e.preventDefault();
                                         window.electron.openFolder(
-                                            modsPath
+                                            parts
                                                 .slice(0, index + 1)
-                                                .join("/"),
+                                                .join("/") || "/",
                                         );
                                     }}
                                 >
-                                    {part}
+                                    {index === 0 && modsPath.startsWith("/") ? "/" : part}
                                 </BreadcrumbLink>
                                 {!isLast && (
                                     <BreadcrumbSeparator>/</BreadcrumbSeparator>

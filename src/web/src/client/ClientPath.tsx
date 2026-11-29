@@ -6,11 +6,13 @@ import {
     BreadcrumbSeparator,
 } from "../../components/ui/breadcrumb";
 import { useAppState } from "../AppState";
+import { localPathSeparator } from "../../lib/local-path";
 
 export const ClientPath = () => {
     const { clientPath } = useAppState();
 
-    const path = clientPath.split(clientPath.startsWith("/") ? "/" : "\\");
+    const separator = localPathSeparator(clientPath);
+    const path = clientPath.split(separator);
 
     const pathPartsLength = path.length;
 
@@ -27,11 +29,11 @@ export const ClientPath = () => {
                                     onClick={(e) => {
                                         e.preventDefault();
                                         window.electron.openFolder(
-                                            path.slice(0, index + 1).join("/"),
+                                            path.slice(0, index + 1).join("/") || separator,
                                         );
                                     }}
                                 >
-                                    {part}
+                                    {index === 0 && !part && clientPath.startsWith("/") ? "/" : part}
                                 </BreadcrumbLink>
                                 {!isLast && (
                                     <BreadcrumbSeparator>/</BreadcrumbSeparator>

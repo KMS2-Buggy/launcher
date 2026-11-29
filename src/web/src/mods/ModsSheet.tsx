@@ -1,3 +1,4 @@
+import { localChildPath } from "../../lib/local-path";
 import { LucideFileBox } from "lucide-react";
 import {
     Sheet,
@@ -92,7 +93,7 @@ export const ModsSheet = () => {
                                     const appDataPath =
                                         await window.electron.getAppDataPath();
                                     window.electron.openFolder(
-                                        `${appDataPath}\\mods`,
+                                        localChildPath(appDataPath, "mods"),
                                     );
                                 }}
                             >
