@@ -120,7 +120,7 @@ if (!window.electron) {
         downloadClient: async (provider) => {
             if (provider === "github-releases") {
                 window.open(
-                    "https://github.com/buggywhiletrue/client/releases",
+                    "https://github.com/KMS2-Buggy/client/releases",
                     "_blank",
                     "noopener,noreferrer",
                 );
