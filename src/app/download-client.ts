@@ -98,7 +98,7 @@ ipcMain.handle("download-client", async (_, provider) => {
 
     if (provider === "github-releases") {
         const releasesUrl =
-            "https://github.com/buggywhiletrue/client/releases/latest";
+            "https://github.com/KMS2-Buggy/client/releases/latest";
         await shell.openExternal(releasesUrl);
         MAIN_WINDOW.webContents.send("download-complete");
         return;
@@ -322,6 +322,8 @@ export const DownloadClient = async (
 };
 
 const CLIENT_LATEST_URL =
+    "https://raw.githubusercontent.com/KMS2-Buggy/client/main/latest.json";
+const LEGACY_CLIENT_LATEST_URL =
     "https://raw.githubusercontent.com/buggywhiletrue/client/main/latest.json";
 
 interface ClientLatest {
@@ -493,7 +495,14 @@ const GithubClient = async (clientPath: string) => {
 
     const latest = await getJson<ClientLatest>(
         `${CLIENT_LATEST_URL}?t=${Date.now()}`,
-    );
+    ).catch((error: unknown) => {
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+            return getJson<ClientLatest>(
+                `${LEGACY_CLIENT_LATEST_URL}?t=${Date.now()}`,
+            );
+        }
+        throw error;
+    });
     if (latest.schemaVersion !== 1) {
         throw new Error(`Unsupported latest schema: ${latest.schemaVersion}`);
     }
