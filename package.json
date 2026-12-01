@@ -1,7 +1,7 @@
 {
     "name": "maplestory2-launcher",
     "productName": "MapleStory2 Launcher",
-    "version": "2.0.3-r2",
+    "version": "2.0.3-r3",
     "description": "MS2 Launcher edited by Buggy",
     "main": ".vite/build/main.js",
     "private": true,
@@ -22,7 +22,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/buggywhiletrue/launcher.git"
+        "url": "https://github.com/KMS2-Buggy/launcher.git"
     },
     "license": "MIT",
     "devDependencies": {
