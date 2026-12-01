@@ -96,7 +96,7 @@ function App() {
                             <ModsSheet />
                             <DownloadSheet />
                             <a
-                                href="https://github.com/buggywhiletrue/launcher/releases/latest"
+                                href="https://github.com/KMS2-Buggy/launcher/releases/latest"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="rounded-md p-2 hover:bg-gray-200/15"
