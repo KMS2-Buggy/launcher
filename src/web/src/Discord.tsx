@@ -12,8 +12,8 @@ import NOTICE_TITLE_ICON from "../assets/notice-title-icon.png";
 const RELEASE_REFRESH_INTERVAL = 30 * 60 * 1000;
 const RELEASE_ENDPOINTS = {
     launcher:
-        "https://api.github.com/repos/buggywhiletrue/launcher/releases/latest",
-    client: "https://api.github.com/repos/buggywhiletrue/client/releases/latest",
+        "https://api.github.com/repos/KMS2-Buggy/launcher/releases/latest",
+    client: "https://api.github.com/repos/KMS2-Buggy/client/releases/latest",
 } as const;
 
 type ReleaseKind = keyof typeof RELEASE_ENDPOINTS;
