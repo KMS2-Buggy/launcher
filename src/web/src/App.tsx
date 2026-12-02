@@ -17,6 +17,7 @@ import { DownloadProgress } from "./download/DownloadProgress";
 
 function App() {
     const { appVersion } = useAppState();
+    const [statusRefresh, setStatusRefresh] = useState(0);
 
     const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
     const [randCharacter, setRandCharacter] = useState<number>(-1);
@@ -95,7 +96,7 @@ function App() {
                         <div className="flex gap-1">Mushroom Launcher 2</div>
                         <div className="flex h-6 items-center gap-2">
                             <ModsSheet />
-                            <ClientUpdate />
+                            <ClientUpdate statusRefresh={statusRefresh} />
                             <DownloadSheet />
                             <a
                                 href="https://github.com/KMS2-Buggy/launcher/releases/latest"
@@ -110,8 +111,10 @@ function App() {
                             <a
                                 href="#"
                                 className={`rounded-md p-2 hover:bg-gray-200/15 ${transitioning ? "animate-pulse" : ""}`}
-                                onClick={async () => {
-                                    // refresh characters
+                                title={t("header.refreshStatus", "클라이언트와 서버 상태 새로고침")}
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    setStatusRefresh((count) => count + 1);
                                     resetBackgroundAndCharacter();
                                 }}
                             >
@@ -122,7 +125,7 @@ function App() {
                     <div className="flex h-full flex-col bg-gradient-to-t from-black/80 via-black/25 via-5% to-transparent p-2">
                         <div className="flex h-full gap-2">
                             <div className="flex h-full w-full flex-col justify-between">
-                                <ServerList />
+                                <ServerList statusRefresh={statusRefresh} />
                             </div>
                             <div className="w-[32rem]">
                                 <NoticeWidget />
