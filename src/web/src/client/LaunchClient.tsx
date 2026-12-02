@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Spinner } from "../../components/Spinner";
 
 export const LaunchClient = () => {
-    const { selectedServer } = useAppState();
+    const { selectedServer, downloadInProgress } = useAppState();
     const [loading, setLoading] = useState(false);
 
     const launchClient = async () => {
@@ -41,7 +41,7 @@ export const LaunchClient = () => {
                 variant="maplestory_primary"
                 size="maplestory"
                 className="w-full font-bold"
-                disabled={!selectedServer}
+                disabled={!selectedServer || downloadInProgress || loading}
                 onClick={launchClient}
             >
                 {t("client.launch", "Launch")}
