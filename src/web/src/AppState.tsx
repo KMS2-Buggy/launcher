@@ -4,8 +4,11 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useRef,
     useState,
 } from "react";
+
+import { toast } from "sonner";
 
 import i18n from "../lib/i18n";
 import type { ServerEntry } from "@/app/config";
@@ -28,7 +31,8 @@ export interface AppStateType {
     setAudioVolume?: (volume: number) => void;
 
     downloadInProgress?: boolean;
-    setDownloadInProgress?: (inProgress: boolean) => void;
+    startClientDownload: (provider: string) => Promise<void>;
+    clientInstallRevision: number;
 
     selectedServer?: ServerEntry | null;
     setSelectedServer?: (server: ServerEntry | null) => void;
@@ -109,6 +113,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     const [downloadInProgress, setDownloadInProgress] =
         useState<boolean>(false);
 
+    const downloadActive = useRef(false);
+    const [clientInstallRevision, setClientInstallRevision] = useState(0);
+    const startClientDownload = async (provider: string) => {
+        if (downloadActive.current) return;
+        downloadActive.current = true;
+        setDownloadInProgress(provider === "automatic");
+        try {
+            await window.electron.downloadClient(provider);
+            if (provider === "automatic") {
+                setClientInstallRevision((revision) => revision + 1);
+            }
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : String(error));
+        } finally {
+            downloadActive.current = false;
+            setDownloadInProgress(false);
+        }
+    };
+
     const [selectedServer, setSelectedServer] = useState<ServerEntry | null>(
         null,
     );
@@ -134,7 +157,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
                 setAudioVolume,
 
                 downloadInProgress,
-                setDownloadInProgress,
+                startClientDownload,
+                clientInstallRevision,
 
                 selectedServer,
                 setSelectedServer,
