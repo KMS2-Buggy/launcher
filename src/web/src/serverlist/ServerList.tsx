@@ -95,7 +95,7 @@ export function RemoveServerDialog({
     );
 }
 
-export const ServerList = () => {
+export const ServerList = ({ statusRefresh }: { statusRefresh: number }) => {
     // const { toast } = useToast();
     const { selectedServer, setSelectedServer, clientInstallRevision } = useAppState();
     const [servers, setServers] = useState<ServerEntry[]>([]);
@@ -158,8 +158,8 @@ export const ServerList = () => {
     }, []);
 
     useEffect(() => {
-        if (clientInstallRevision > 0) void fetchOnlineStatus();
-    }, [clientInstallRevision]);
+        if (clientInstallRevision > 0 || statusRefresh > 0) void fetchOnlineStatus();
+    }, [clientInstallRevision, statusRefresh]);
 
     return (
         <div className="flex h-full w-full flex-col gap-1">
