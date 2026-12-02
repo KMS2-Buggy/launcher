@@ -12,6 +12,7 @@ import { DownloadSheet } from "./download/DownloadSheet";
 import { NoticeWidget } from "./Discord";
 import { MusicPlayer } from "./MusicPlayer";
 import { ModsSheet } from "./mods/ModsSheet";
+import { ClientUpdate } from "./download/ClientUpdate";
 import { DownloadProgress } from "./download/DownloadProgress";
 
 function App() {
@@ -94,6 +95,7 @@ function App() {
                         <div className="flex gap-1">Mushroom Launcher 2</div>
                         <div className="flex h-6 items-center gap-2">
                             <ModsSheet />
+                            <ClientUpdate />
                             <DownloadSheet />
                             <a
                                 href="https://github.com/KMS2-Buggy/launcher/releases/latest"
