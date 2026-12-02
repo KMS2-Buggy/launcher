@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { t } from "i18next";
-import { RefreshCcw } from "lucide-react";
 import { useAppState } from "../AppState";
 import { Button } from "../../components/ui/button";
 import {
@@ -17,7 +16,6 @@ export const ClientUpdate = () => {
     const { clientPath, clientInstallRevision, downloadInProgress, startClientDownload } = useAppState();
     const [status, setStatus] = useState<UpdateStatus | null>(null);
     const [dismissed, setDismissed] = useState("");
-    const [refreshCount, setRefreshCount] = useState(0);
 
     useEffect(() => {
         const api = window.electron as typeof window.electron & {
@@ -31,7 +29,7 @@ export const ClientUpdate = () => {
             }).catch((error: unknown) => console.warn("Could not check client update", error));
         }
         return () => { active = false; };
-    }, [clientPath, clientInstallRevision, downloadInProgress, refreshCount]);
+    }, [clientPath, clientInstallRevision, downloadInProgress]);
 
     const current = !!status && status.installedVersion === status.latestVersion;
     const noticeKey = status ? JSON.stringify([clientPath, status.releaseTag]) : "";
@@ -39,31 +37,8 @@ export const ClientUpdate = () => {
     const releaseUrl = status
         ? `https://github.com/KMS2-Buggy/client/releases/tag/${encodeURIComponent(status.releaseTag)}`
         : "";
-    const label = current
-        ? t("client.update.current", "최신 클라이언트")
-        : updateAvailable
-          ? t("client.update.available", "클라이언트 업데이트 가능")
-          : t("client.update.refresh", "클라이언트 상태 새로고침");
-
     return (
         <>
-            {clientPath && (
-                <button
-                    type="button"
-                    title={label}
-                    aria-label={label}
-                    disabled={downloadInProgress}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 hover:bg-gray-200/15"
-                    onClick={() => {
-                        setDismissed("");
-                        setRefreshCount((count) => count + 1);
-                    }}
-                >
-                    <span className={`h-2 w-2 rounded-full ${current ? "bg-green-400" : updateAvailable ? "bg-amber-400" : "bg-gray-400"}`} />
-                    {status?.installedVersion && <span className="text-xs">{status.installedVersion}</span>}
-                    <RefreshCcw size={14} />
-                </button>
-            )}
             <Dialog
                 open={updateAvailable && dismissed !== noticeKey}
                 onOpenChange={(open) => { if (!open) setDismissed(noticeKey); }}
