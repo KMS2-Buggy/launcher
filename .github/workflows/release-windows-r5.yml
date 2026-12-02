@@ -1,0 +1,55 @@
+name: Release Windows launcher 2.0.3-r5
+on:
+  push:
+    branches: [release/2.0.3-r5]
+    paths: ['.github/workflows/release-windows-r5.yml', 'src/**', 'forge.config.ts', 'package.json', 'pnpm-lock.yaml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: launcher-2.0.3-r5
+jobs:
+  stage:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec electron-forge make --platform win32 --arch x64
+      - name: Publish Windows installer and Squirrel feed
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = @(Get-ChildItem out/make -Recurse -File -Filter '*Setup.exe')
+          $feed = @(Get-ChildItem out/make -Recurse -File -Filter 'RELEASES')
+          $package = @(Get-ChildItem out/make -Recurse -File -Filter '*-full.nupkg')
+          if ($setup.Count -ne 1 -or $feed.Count -ne 1 -or $package.Count -ne 1) {
+              throw 'Expected one installer, RELEASES file and full Squirrel package'
+          }
+          $packageHash = (Get-FileHash $package[0].FullName -Algorithm SHA1).Hash
+          $expectedEntry = "$packageHash $($package[0].Name) $($package[0].Length)"
+          if ((Get-Content $feed[0].FullName -Raw).Trim() -ne $expectedEntry) {
+              throw 'Squirrel feed does not match the full package'
+          }
+          gh release download kr-2.0.3-r4 --pattern RELEASES --dir previous-feed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $previousEntry = (Get-Content previous-feed/RELEASES -Raw).Trim()
+          if ($previousEntry -notmatch '^[0-9a-f]{40} (?<id>.+)-2\.0\.3-r4-full\.nupkg [0-9]+$') {
+              throw 'Unexpected r4 Squirrel feed entry'
+          }
+          if ($package[0].Name -ne "$($Matches.id)-2.0.3-r5-full.nupkg") {
+              throw 'r5 package name does not match the installed r4 package identity'
+          }
+          gh release view kr-2.0.3-r5 2>$null
+          if ($LASTEXITCODE -ne 0) {
+              gh release create kr-2.0.3-r5 --target $env:GITHUB_SHA --title 'MapleStory2 Launcher v2.0.3-r5' --notes '우측 상단 런처 버전 버튼으로 클라이언트 업데이트와 서버 접속 상태를 새로고침합니다. 별도의 클라이언트 상태 버튼을 제거했습니다.' --draft
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gh release upload kr-2.0.3-r5 $package[0].FullName $feed[0].FullName $setup[0].FullName --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit kr-2.0.3-r5 --draft=false --prerelease=false --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
