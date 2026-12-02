@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from "electron";
+import { app, autoUpdater, BrowserWindow, dialog, net, shell } from "electron";
 import path from "node:path";
 
 // #region Squirrel Installer
@@ -14,7 +14,78 @@ import { updateElectronApp } from "update-electron-app";
 import { InitApp } from "./app/app";
 import { SaveConfig } from "./app/config";
 import { KillDownloadClient } from "./app/download-client";
-updateElectronApp();
+const windowsReleaseRoot = "https://github.com/KMS2-Buggy/launcher/releases";
+
+function windowsVersion(version: string): number[] {
+    const match = /^(\d+)\.(\d+)\.(\d+)-r(\d+)$/.exec(version);
+    return match ? match.slice(1).map(Number) : [];
+}
+
+async function checkWindowsUpdate(window: BrowserWindow) {
+    if (!app.isPackaged || process.argv.includes("--squirrel-firstrun")) return;
+
+    try {
+        const response = await net.fetch(
+            "https://api.github.com/repos/KMS2-Buggy/launcher/releases/latest",
+            { signal: AbortSignal.timeout(10_000) },
+        );
+        if (!response.ok) return;
+
+        const release = (await response.json()) as {
+            tag_name: string;
+            assets: { name: string }[];
+        };
+        if (!release.tag_name.startsWith("kr-")) return;
+        const version = release.tag_name.slice(3);
+        const current = windowsVersion(app.getVersion());
+        const next = windowsVersion(version);
+        const difference = next.findIndex((part, index) => part !== current[index]);
+        if (current.length !== 4 || difference < 0 || next[difference] <= current[difference]) return;
+
+        const names = release.assets.map(({ name }) => name);
+        if (!names.includes("RELEASES") || !names.some((name) => name.endsWith("-full.nupkg"))) return;
+
+        const releasePage = `${windowsReleaseRoot}/tag/${release.tag_name}`;
+        while (!window.isDestroyed()) {
+            const { response: action } = await dialog.showMessageBox(window, {
+                type: "info",
+                title: "런처 업데이트",
+                message: `새 런처 버전 ${version}을 사용할 수 있습니다.`,
+                detail: "업데이트를 설치하면 런처가 다시 시작됩니다.",
+                buttons: ["지금 업데이트", "나중에", "자세히"],
+                defaultId: 0,
+                cancelId: 1,
+                noLink: true,
+            });
+            if (action === 1 || window.isDestroyed()) return;
+            if (action === 2) {
+                await shell.openExternal(releasePage);
+                continue;
+            }
+
+            autoUpdater.on("error", (error) => {
+                console.warn("Launcher update failed", error);
+                if (!window.isDestroyed()) {
+                    dialog.showErrorBox("런처 업데이트 실패", "런처를 다시 열어 재시도해 주세요.");
+                }
+            });
+            autoUpdater.once("update-downloaded", () => {
+                SaveConfig();
+                KillDownloadClient();
+                autoUpdater.quitAndInstall();
+            });
+            autoUpdater.setFeedURL({ url: `${windowsReleaseRoot}/download/${release.tag_name}` });
+            autoUpdater.checkForUpdates();
+            return;
+        }
+    } catch (error) {
+        console.warn("Could not check launcher updates", error);
+    }
+}
+
+if (process.platform !== "win32") {
+    updateElectronApp();
+}
 // #endregion
 
 // #region Switches
@@ -72,6 +143,9 @@ const createWindow = () => {
     });
 
     InitApp(mainWindow);
+    if (process.platform === "win32" && !started) {
+        mainWindow.once("ready-to-show", () => void checkWindowsUpdate(mainWindow));
+    }
 };
 
 // This method will be called when Electron has finished
