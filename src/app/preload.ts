@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("electron", {
     getDownloadEta: () => ipcRenderer.invoke("get-download-eta"),
     getInstalledClientVersion: () =>
         ipcRenderer.invoke("get-installed-client-version"),
+    getClientUpdateStatus: () => ipcRenderer.invoke("get-client-update-status"),
     downloadClient: (provider: string) =>
         ipcRenderer.invoke("download-client", provider),
 
