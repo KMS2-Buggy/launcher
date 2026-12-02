@@ -12,7 +12,7 @@ interface UpdateStatus {
     releaseTag: string;
 }
 
-export const ClientUpdate = () => {
+export const ClientUpdate = ({ statusRefresh }: { statusRefresh: number }) => {
     const { clientPath, clientInstallRevision, downloadInProgress, startClientDownload } = useAppState();
     const [status, setStatus] = useState<UpdateStatus | null>(null);
     const [dismissed, setDismissed] = useState("");
@@ -29,10 +29,10 @@ export const ClientUpdate = () => {
             }).catch((error: unknown) => console.warn("Could not check client update", error));
         }
         return () => { active = false; };
-    }, [clientPath, clientInstallRevision, downloadInProgress]);
+    }, [clientPath, clientInstallRevision, downloadInProgress, statusRefresh]);
 
     const current = !!status && status.installedVersion === status.latestVersion;
-    const noticeKey = status ? JSON.stringify([clientPath, status.releaseTag]) : "";
+    const noticeKey = status ? JSON.stringify([clientPath, status.releaseTag, statusRefresh]) : "";
     const updateAvailable = !!status && !current && !downloadInProgress;
     const releaseUrl = status
         ? `https://github.com/KMS2-Buggy/client/releases/tag/${encodeURIComponent(status.releaseTag)}`
