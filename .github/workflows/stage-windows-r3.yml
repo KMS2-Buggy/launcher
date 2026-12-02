@@ -2,7 +2,8 @@ name: Stage Windows launcher 2.0.3-r3
 on:
   push:
     branches: [release/2.0.3-r3]
-    paths: ['.github/workflows/stage-windows-r3.yml']
+    paths: ['.github/workflows/stage-windows-r3.yml', 'src/**', 'forge.config.ts', 'package.json', 'pnpm-lock.yaml']
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency: launcher-2.0.3-r3
@@ -19,16 +20,25 @@ jobs:
           node-version: '22'
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec electron-forge make --platform win32 --arch x64
-      - name: Stage Windows installer
+      - name: Publish Windows installer and Squirrel feed
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $setup = @(Get-ChildItem out/make -Recurse -File -Filter '*Setup.exe')
-          if ($setup.Count -ne 1) { throw 'Expected exactly one installer' }
+          $feed = @(Get-ChildItem out/make -Recurse -File -Filter 'RELEASES')
+          $package = @(Get-ChildItem out/make -Recurse -File -Filter '*-full.nupkg')
+          if ($setup.Count -ne 1 -or $feed.Count -ne 1 -or $package.Count -ne 1) {
+              throw 'Expected one installer, RELEASES file and full Squirrel package'
+          }
+          $packageHash = (Get-FileHash $package[0].FullName -Algorithm SHA1).Hash
+          $expectedEntry = "$packageHash $($package[0].Name) $($package[0].Length)"
+          if ((Get-Content $feed[0].FullName -Raw).Trim() -ne $expectedEntry) {
+              throw 'Squirrel feed does not match the full package'
+          }
           gh release view kr-2.0.3-r3 2>$null
           if ($LASTEXITCODE -ne 0) {
               gh release create kr-2.0.3-r3 --target $env:GITHUB_SHA --title 'MapleStory2 Launcher v2.0.3-r3' --notes 'Windows installer for the organization migration.' --draft
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          gh release upload kr-2.0.3-r3 $setup[0].FullName --clobber
+          gh release upload kr-2.0.3-r3 $package[0].FullName $feed[0].FullName $setup[0].FullName --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
