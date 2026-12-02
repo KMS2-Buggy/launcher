@@ -14,6 +14,7 @@ import { MAIN_WINDOW } from "./app";
 import { pipeline } from "stream/promises";
 import { createHash } from "crypto";
 
+let automaticDownloadInProgress = false;
 let downloadProgress = 0;
 let currentFileDownload = "";
 let downloadEta = -1;
@@ -62,6 +63,7 @@ ipcMain.handle("get-installed-client-version", async () =>
 );
 
 ipcMain.handle("download-client", async (_, provider) => {
+    if (automaticDownloadInProgress) throw new Error("Client download already in progress");
     downloadProgress = 0;
     currentFileDownload = "";
     downloadEta = -1;
@@ -85,6 +87,7 @@ ipcMain.handle("download-client", async (_, provider) => {
     }
 
     if (provider === "automatic") {
+        automaticDownloadInProgress = true;
         try {
             await GithubClient(APP_CONFIG.clientPath);
             MAIN_WINDOW.webContents.send("download-complete");
@@ -92,6 +95,8 @@ ipcMain.handle("download-client", async (_, provider) => {
             logger.error("Automatic client download failed", err);
             MAIN_WINDOW.webContents.send("download-error", err);
             throw err;
+        } finally {
+            automaticDownloadInProgress = false;
         }
         return;
     }
@@ -487,12 +492,7 @@ const installBundle = async (
     }
 };
 
-const GithubClient = async (clientPath: string) => {
-    if (!clientPath) {
-        throw new Error("Client install path is not configured");
-    }
-    fs.mkdirSync(clientPath, { recursive: true });
-
+const getLatestClient = async () => {
     const latest = await getJson<ClientLatest>(
         `${CLIENT_LATEST_URL}?t=${Date.now()}`,
     ).catch((error: unknown) => {
@@ -507,6 +507,27 @@ const GithubClient = async (clientPath: string) => {
         throw new Error(`Unsupported latest schema: ${latest.schemaVersion}`);
     }
 
+    return latest;
+};
+
+ipcMain.handle("get-client-update-status", async () => {
+    const clientPath = APP_CONFIG.clientPath;
+    const installedVersion = getInstalledClientVersion();
+    if (!clientPath || !fs.existsSync(path.join(clientPath, "x64", "MapleStory2.exe"))) {
+        return null;
+    }
+    const latest = await getLatestClient();
+    return { installedVersion, latestVersion: latest.clientVersion, releaseTag: latest.releaseTag };
+});
+
+const GithubClient = async (clientPath: string) => {
+    if (!clientPath) {
+        throw new Error("Client install path is not configured");
+    }
+    fs.mkdirSync(clientPath, { recursive: true });
+
+    const latest = await getLatestClient();
+
     const manifestResponse = await axios.get<ArrayBuffer>(latest.manifest.url, {
         timeout: 60 * 1000,
         responseType: "arraybuffer",
@@ -515,7 +536,8 @@ const GithubClient = async (clientPath: string) => {
     const manifestHash = createHash("sha256")
         .update(manifestBuffer)
         .digest("hex");
-    if (normalizeHash(manifestHash) !== normalizeHash(latest.manifest.sha256)) {
+    if (manifestBuffer.length !== latest.manifest.size ||
+        normalizeHash(manifestHash) !== normalizeHash(latest.manifest.sha256)) {
         throw new Error("Client manifest checksum mismatch");
     }
     const manifest = JSON.parse(
@@ -574,8 +596,8 @@ const GithubClient = async (clientPath: string) => {
     const updateProgress = (assetName: string, bytes: number) => {
         downloadedBytes += bytes;
         downloadProgress = totalBytes
-            ? (downloadedBytes / totalBytes) * 100
-            : 100;
+            ? Math.min(99, (downloadedBytes / totalBytes) * 100)
+            : 0;
         currentFileDownload = assetName;
         const elapsedSeconds = Math.max((Date.now() - startedAt) / 1000, 1);
         const bytesPerSecond = downloadedBytes / elapsedSeconds;
