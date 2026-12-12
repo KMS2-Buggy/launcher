@@ -18,33 +18,24 @@ jobs:
       - name: Verify runner architecture
         run: test "$(uname -m)" = arm64
       - run: pnpm install --frozen-lockfile
-      - run: pnpm make --platform=darwin --arch=arm64
-      - name: Create preview DMG
+      - run: pnpm package --platform=darwin --arch=arm64
+      - name: Sign the final app and create the preview archives
         shell: bash
         run: |
           set -euo pipefail
           app="$(find out -maxdepth 2 -type d -name '*.app' -print -quit)"
           test -n "$app"
           test -x "$app/Contents/MacOS/MapleStory2 Launcher"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
           stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
           ditto "$app" "$stage/MapleStory2 Launcher.app"
           ln -s /Applications "$stage/Applications"
           hdiutil create -volname "MS2 Launcher Preview" -srcfolder "$stage" -format UDZO -ov out/ms2-macos-arm64-preview.dmg
           hdiutil verify out/ms2-macos-arm64-preview.dmg
-          zip_files=(out/make/zip/darwin/arm64/*.zip)
-          test "${#zip_files[@]}" = 1
-          test -s "${zip_files[0]}"
-          cp "${zip_files[0]}" out/ms2-macos-arm64-preview.zip
+          ditto -c -k --sequesterRsrc --keepParent "$app" out/ms2-macos-arm64-preview.zip
           (cd out && shasum -a 256 ms2-macos-arm64-preview.dmg ms2-macos-arm64-preview.zip > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ms2-macos-arm64-preview
-          path: |
-            out/ms2-macos-arm64-preview.zip
-            out/ms2-macos-arm64-preview.dmg
-            out/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 7
       - name: Prepare Rosetta on the hosted runner
         run: |
           if ! arch -x86_64 /usr/bin/true; then
@@ -55,9 +46,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app="$(find out -maxdepth 2 -type d -name '*.app' -print -quit)"
+          scratch="$(mktemp -d)"
+          mount="$scratch/mount"
+          mkdir "$mount"
+          hdiutil attach out/ms2-macos-arm64-preview.dmg -readonly -nobrowse -mountpoint "$mount"
+          trap 'hdiutil detach "$mount"; rm -rf "$scratch"' EXIT
+          app="$scratch/MapleStory2 Launcher.app"
+          ditto "$mount/MapleStory2 Launcher.app" "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          ditto -x -k out/ms2-macos-arm64-preview.zip "$scratch/zip"
+          codesign --verify --deep --strict --verbose=2 "$scratch/zip/MapleStory2 Launcher.app"
           file "$app/Contents/MacOS/MapleStory2 Launcher" | grep -F arm64
           "$app/Contents/MacOS/MapleStory2 Launcher" --ms2-ci-smoke-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ms2-macos-arm64-preview
+          path: |
+            out/ms2-macos-arm64-preview.zip
+            out/ms2-macos-arm64-preview.dmg
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
   windows-x64:
     runs-on: windows-2022
     timeout-minutes: 20
