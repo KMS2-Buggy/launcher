@@ -27,9 +27,10 @@ app.commandLine.appendSwitch(
 );
 // #endregion
 
+const macAppSmokeTest = process.argv.includes("--ms2-ci-app-test");
 const macSmokeTest = process.platform === "darwin" &&
     process.env.GITHUB_ACTIONS === "true" &&
-    process.argv.includes("--ms2-ci-smoke-test");
+    (macAppSmokeTest || process.argv.includes("--ms2-ci-smoke-test"));
 
 const createWindow = () => {
     // Create the browser window.
@@ -61,6 +62,11 @@ const createWindow = () => {
                     await new Promise(resolve => setTimeout(resolve, 500));
                 }
                 console.info("[MS2 CI] Renderer and preload ready");
+                if (macAppSmokeTest) {
+                    clearTimeout(deadline);
+                    app.exit(0);
+                    return;
+                }
                 const scratch = path.join(app.getPath("userData"), "테스트 폴더");
                 const launch = await getMacLaunch(
                     path.join(scratch, "MapleStory2.exe"), ["--mods=placeholder"],
