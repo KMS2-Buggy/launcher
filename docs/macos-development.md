@@ -44,3 +44,10 @@
 - ARM64 앱 렌더러와 preload, 관리형 Wine 설치와 초기화, 한글·공백 경로 변환, Windows `cmd` 정상 종료 및 Windows x64 Setup 생성 확인.
 - [DMG·ZIP·SHA256SUMS 다운로드](https://github.com/buggywhiletrue/launcher/actions/runs/46295581481/artifacts/15324241523). Actions 기준 보관 만료 예정은 한국 시간 2026-12-07 03:32.
 - 물리 Mac의 Finder 설치·Gatekeeper 동작, 게임 데이터 전체 신규 다운로드·XML 업데이트, 실제 DLL 로딩·그래픽 초기화·로그인·서버 접속은 실기기 테스트에서 확인합니다. [설치 및 테스트 안내](macos-preview.md)
+
+## 2026-12-12 설치 오류 대응
+
+- DMG에서 앱을 복사한 뒤 Finder에서 열 때 손상 경고가 보고되었습니다. 이전 파일의 경고 원인은 현재 확보한 자료만으로 확정할 수 없습니다.
+- ARM64 프리뷰는 Electron Fuse 적용을 끝낸 앱 전체를 ad-hoc으로 서명합니다. DMG에서 복사한 앱과 ZIP을 풀어 얻은 앱에 엄격한 재귀 서명 검증을 적용하며, 복사한 앱의 렌더러와 preload 초기화도 확인한 뒤 아티팩트를 게시합니다. Developer ID 공증과 다운로드 후 Finder에서의 첫 실행은 별도로 확인해야 합니다.
+- 기존 Wine 11.21 URL은 공급처 파일명 변경 후 HTTP 404를 반환했습니다. 새 URL의 릴리스 메타데이터에 표시된 크기와 SHA-256이 기존 검증값과 일치해 URL만 교체했습니다.
+- 빌드 커밋 `2868538`. [검증 실행](https://github.com/KMS2-Buggy/launcher/actions/runs/48925893875) · [DMG·ZIP·SHA256SUMS](https://github.com/KMS2-Buggy/launcher/actions/runs/48925893875/artifacts/16595612236). 만료 예정 2026-12-26 12:37 KST.
