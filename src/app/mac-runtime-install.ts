@@ -10,7 +10,7 @@ import logger from "electron-log/main";
 
 export const candidate = {
     version: "wine-staging-11.21",
-    url: "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-staging-11.21-osx64.tar.xz",
+    url: "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-staging-11.21-macos-x64.tar.xz",
     bytes: 228148688,
     sha256: "d7bcd5abf4df27aae397a7898aef074fea4a2e0b51e0a55aa9659517bbf9d452",
 };
