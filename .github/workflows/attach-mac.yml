@@ -1,4 +1,4 @@
-name: Withdraw misplaced r2 assets
+name: Publish verified r5 Apple Silicon packages
 on:
   push:
     branches: [feature/macos-support]
@@ -19,8 +19,32 @@ jobs:
           set -euo pipefail
           api="repos/$GH_REPO/releases/tags/$tag"
           gh api "$api" > before
-          for hash in 5b5b9297528c7a0be97d3acf258f3717863119a00a1905cc6a01ff4dc1837410 fb6d1b990b48f3aeebe3b9b982312483ba6529bd9a220ebf9b62ecd5e8a638ac 743db6a1865b62ca3f88a9241b266063792d8b5e8a14e075c0bd7a8da9eaf053; do
-            id=$(jq -er --arg d "sha256:$hash" '.assets[]|select(.digest==$d and (.name|startswith("ms2-macos-arm64-preview")))|.id' before)
-            gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
+          jq -e '.draft==false and .immutable!=true' before
+          gh api "repos/$GH_REPO/actions/runs/49115212133" | jq -e '.head_sha=="1b8bc496190dbe6be24e597baa08d0b64db8ce24" and .conclusion=="success"'
+          gh api "repos/$GH_REPO/actions/artifacts/16676229659/zip" > artifact.zip
+          echo '5fc1cb7865eed5ce0da3ff555dfe1667814433d8a20cbe1ee52dc8650869b28b  artifact.zip' | sha256sum -c -
+          unzip -j artifact.zip ms2-macos-arm64-preview.{zip,dmg} SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          python3 - <<'PY'
+          import zipfile,struct,json
+          with zipfile.ZipFile('ms2-macos-arm64-preview.zip') as z:
+              with z.open('MapleStory2 Launcher.app/Contents/Resources/app.asar') as f:
+                  _,size,_,length=struct.unpack('<4I', f.read(16))
+                  meta=json.loads(f.read(length))['files']['package.json']
+                  f.seek(8+size+int(meta['offset']))
+                  version=json.loads(f.read(meta['size']))['version']
+                  print('Packaged launcher',version)
+                  assert version=='2.0.3-r5'
+          PY
+          base=MapleStory2.Launcher-2.0.3-r5-macOS-arm64
+          for ext in dmg zip; do mv "ms2-macos-arm64-preview.$ext" "$base.$ext"; done
+          sha256sum "$base.dmg" "$base.zip" | tee "$base-SHA256SUMS.txt"
+          for f in "$base.dmg" "$base.zip" "$base-SHA256SUMS.txt"; do
+            digest=sha256:$(sha256sum "$f" | cut -d' ' -f1)
+            if ! jq -e --arg f "$f" 'any(.assets[]; .name==$f)' before; then
+              gh release upload "$tag" "$f"
+            fi
+            gh api "$api" > after
+            jq -e --arg f "$f" --arg d "$digest" '.assets[] | select(.name==$f and .digest==$d and .state=="uploaded") | .browser_download_url' after
           done
-          gh api "$api" --jq '.assets[].name'
+          jq -e --slurpfile b before '.id==$b[0].id and ([ $b[0].assets[] | [.id,.name,.digest,.size] ] - [.assets[] | [.id,.name,.digest,.size]] == [])' after
