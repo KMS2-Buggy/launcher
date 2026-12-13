@@ -86,7 +86,7 @@ const config: ForgeConfig = {
         name: "@electron-forge/publisher-github",
         config: {
             repository: {
-                owner: "buggywhiletrue",
+                owner: "KMS2-Buggy",
                 name: "launcher",
             },
             prerelease: true,

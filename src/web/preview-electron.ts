@@ -80,7 +80,7 @@ const createId = () =>
 
 if (!window.electron) {
     window.electron = {
-        getAppVersion: async () => "2.0.3-r2",
+        getAppVersion: async () => "2.0.3-r5",
         getAppConfig: async () => ({ ...previewConfig }),
         saveAppConfig: async () => undefined,
         getAppDataPath: async () => "C:\\MushroomLauncherPreview",
@@ -120,7 +120,7 @@ if (!window.electron) {
         downloadClient: async (provider) => {
             if (provider === "github-releases") {
                 window.open(
-                    "https://github.com/buggywhiletrue/client/releases",
+                    "https://github.com/KMS2-Buggy/client/releases",
                     "_blank",
                     "noopener,noreferrer",
                 );

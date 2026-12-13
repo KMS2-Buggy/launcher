@@ -17,20 +17,10 @@ import { useAppState } from "../AppState";
 import { useState } from "react";
 
 export const DownloadSheet = () => {
-    const { downloadInProgress, setDownloadInProgress, setClientPath } =
+    const { downloadInProgress, startClientDownload, setClientPath } =
         useAppState();
 
     const [pathError, setPathError] = useState("");
-
-    const startDownload = (provider: string) => {
-        if (downloadInProgress) {
-            return;
-        }
-
-        window.electron.downloadClient(provider);
-
-        setDownloadInProgress(true);
-    };
 
     return (
         <>
@@ -141,7 +131,7 @@ export const DownloadSheet = () => {
                                 <Button
                                     variant="outline"
                                     disabled={downloadInProgress}
-                                    onClick={() => startDownload("automatic")}
+                                    onClick={() => startClientDownload("automatic")}
                                 >
                                     {t(
                                         "download.install.automatic",
@@ -161,7 +151,7 @@ export const DownloadSheet = () => {
                                     variant="outline"
                                     disabled={downloadInProgress}
                                     onClick={() =>
-                                        startDownload("github-releases")
+                                        startClientDownload("github-releases")
                                     }
                                 >
                                     {t(
@@ -181,7 +171,7 @@ export const DownloadSheet = () => {
                                 <Button
                                     variant="outline"
                                     disabled={downloadInProgress}
-                                    onClick={() => startDownload("drive")}
+                                    onClick={() => startClientDownload("drive")}
                                 >
                                     {t(
                                         "download.install.drive",
