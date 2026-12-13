@@ -1,0 +1,39 @@
+name: Attach tested macOS preview to r5
+on:
+  push:
+    branches: [feature/macos-support]
+    paths: [.github/workflows/attach-mac.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: KMS2-Buggy/launcher
+      tag: kr-2.0.3-r5
+    steps:
+      - run: |
+          set -euo pipefail
+          api="repos/$GH_REPO/releases/tags/$tag"
+          gh api "$api" > before
+          jq '{id,name,immutable,assets:[.assets[].name]}' before
+          jq -e '(.draft == false) and (.immutable != true)' before
+          gh api "repos/$GH_REPO/actions/artifacts/16595612236/zip" > artifact.zip
+          echo '4629d4d6b6a963c53fb6ed583c5f3c176bca7f789f247f4656bec71e43328ca3  artifact.zip' | sha256sum -c -
+          base=ms2-macos-arm64-preview
+          unzip -j artifact.zip "$base.dmg" "$base.zip" SHA256SUMS.txt
+          sha256sum "$base.dmg" "$base.zip" > "$base-SHA256SUMS.txt"
+          diff SHA256SUMS.txt "$base-SHA256SUMS.txt"
+          cat SHA256SUMS.txt
+          for f in "$base.dmg" "$base.zip" "$base-SHA256SUMS.txt"; do
+            digest=sha256:$(sha256sum "$f" | cut -d' ' -f1)
+            if ! jq -e --arg f "$f" 'any(.assets[]; .name==$f)' before; then
+              gh release upload "$tag" "$f"
+            fi
+            gh api "$api" > after
+            jq -e --arg f "$f" --arg d "$digest" '.assets[] | select(.name==$f and .digest==$d and .state=="uploaded") | .browser_download_url' after
+          done
+          jq -e --slurpfile b before '.id==$b[0].id and ([ $b[0].assets[] | [.id,.name,.digest,.size] ] - [.assets[] | [.id,.name,.digest,.size]] == [])' after
