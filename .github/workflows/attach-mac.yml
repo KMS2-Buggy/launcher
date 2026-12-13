@@ -1,4 +1,4 @@
-name: Attach tested macOS preview to r5
+name: Withdraw misplaced r2 assets
 on:
   push:
     branches: [feature/macos-support]
@@ -19,21 +19,8 @@ jobs:
           set -euo pipefail
           api="repos/$GH_REPO/releases/tags/$tag"
           gh api "$api" > before
-          jq '{id,name,immutable,assets:[.assets[].name]}' before
-          jq -e '(.draft == false) and (.immutable != true)' before
-          gh api "repos/$GH_REPO/actions/artifacts/16595612236/zip" > artifact.zip
-          echo '4629d4d6b6a963c53fb6ed583c5f3c176bca7f789f247f4656bec71e43328ca3  artifact.zip' | sha256sum -c -
-          base=ms2-macos-arm64-preview
-          unzip -j artifact.zip "$base.dmg" "$base.zip" SHA256SUMS.txt
-          sha256sum "$base.dmg" "$base.zip" > "$base-SHA256SUMS.txt"
-          diff SHA256SUMS.txt "$base-SHA256SUMS.txt"
-          cat SHA256SUMS.txt
-          for f in "$base.dmg" "$base.zip" "$base-SHA256SUMS.txt"; do
-            digest=sha256:$(sha256sum "$f" | cut -d' ' -f1)
-            if ! jq -e --arg f "$f" 'any(.assets[]; .name==$f)' before; then
-              gh release upload "$tag" "$f"
-            fi
-            gh api "$api" > after
-            jq -e --arg f "$f" --arg d "$digest" '.assets[] | select(.name==$f and .digest==$d and .state=="uploaded") | .browser_download_url' after
+          for hash in 5b5b9297528c7a0be97d3acf258f3717863119a00a1905cc6a01ff4dc1837410 fb6d1b990b48f3aeebe3b9b982312483ba6529bd9a220ebf9b62ecd5e8a638ac 743db6a1865b62ca3f88a9241b266063792d8b5e8a14e075c0bd7a8da9eaf053; do
+            id=$(jq -er --arg d "sha256:$hash" '.assets[]|select(.digest==$d and (.name|startswith("ms2-macos-arm64-preview")))|.id' before)
+            gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
           done
-          jq -e --slurpfile b before '.id==$b[0].id and ([ $b[0].assets[] | [.id,.name,.digest,.size] ] - [.assets[] | [.id,.name,.digest,.size]] == [])' after
+          gh api "$api" --jq '.assets[].name'
