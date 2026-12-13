@@ -1,12 +1,12 @@
-# MapleStory2 Launcher macOS 프리뷰
+# MapleStory2 Launcher 2.0.3-r5 · macOS
 
-Apple Silicon(M1 이상)용 테스트 빌드입니다. 게임 로그인 화면과 서버 접속은 macOS에서 확인해야 합니다. 앱은 기존 Windows 클라이언트와 같은 GitHub Releases 매니페스트를 사용합니다.
+Apple Silicon(M1 이상)용입니다. 기존 Windows 클라이언트와 같은 GitHub Releases 매니페스트를 사용합니다. r2 프리뷰에서 서버 접속 및 캐릭터 선택 화면을 확인했습니다. r5는 실기기 재검증이 필요합니다.
 
 ## 설치와 최초 실행
 
-1. [로그인 없이 새 프리뷰 다운로드](https://nightly.link/KMS2-Buggy/launcher/actions/runs/48925893875/ms2-macos-arm64-preview.zip) 또는 [GitHub Actions](https://github.com/KMS2-Buggy/launcher/actions/runs/48925893875)에서 `ms2-macos-arm64-preview` 아티팩트를 내려받습니다.
-2. 아티팩트를 푼 폴더에서 `shasum -a 256 -c SHA256SUMS.txt`로 새 프리뷰의 DMG와 ZIP을 확인합니다. DMG를 열고 앱을 응용 프로그램 폴더로 옮깁니다. ZIP으로 받았다면 압축을 풀고 앱을 같은 위치로 옮깁니다.
-3. 앱을 실행합니다. 이 프리뷰는 ad-hoc 서명을 사용합니다. `손상되어 열 수 없음` 경고가 다시 뜨면 강제로 열기 전에 macOS 버전과 경고 문구를 기록합니다. 출처와 체크섬을 확인했고 macOS가 공증되지 않은 앱을 차단한 경우, 시스템 설정 → 개인정보 보호 및 보안에 해당 앱의 ‘그래도 열기’가 표시되는지 확인합니다. 메뉴가 없거나 조직 관리 정책이 차단하면 macOS 버전과 화면에 표시된 문구를 기록합니다. [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)
+1. [r5 릴리즈](https://github.com/KMS2-Buggy/launcher/releases/tag/kr-2.0.3-r5)에서 `MapleStory2.Launcher-2.0.3-r5-macOS-arm64.dmg` 또는 같은 이름의 ZIP 중 하나를 받습니다. 이전 프리뷰 사용자는 런처와 게임을 종료하고 앱을 교체하세요. 기존 게임 폴더는 유지합니다.
+2. 무결성을 확인하려면 터미널에서 `shasum -a 256 ` 뒤에 받은 파일을 끌어 놓고 Enter를 누릅니다. 결과가 릴리즈의 `MapleStory2.Launcher-2.0.3-r5-macOS-arm64-SHA256SUMS.txt`에서 해당 파일과 일치하는지 확인합니다. DMG를 열거나 ZIP 압축을 풀고 앱을 응용 프로그램 폴더로 옮깁니다.
+3. 앱을 실행합니다. 이 빌드는 ad-hoc 서명을 사용합니다. `손상되어 열 수 없음` 경고가 다시 뜨면 강제로 열기 전에 macOS 버전과 경고 문구를 기록합니다. 출처와 체크섬을 확인했고 macOS가 공증되지 않은 앱을 차단한 경우, 시스템 설정 → 개인정보 보호 및 보안에 해당 앱의 ‘그래도 열기’가 표시되는지 확인합니다. 메뉴가 없거나 조직 관리 정책이 차단하면 macOS 버전과 화면에 표시된 문구를 기록합니다. [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)
 4. 다운로드 메뉴에서 쓰기 가능한 클라이언트 폴더를 선택하고 자동 다운로드를 실행합니다. 이미 내려받은 클라이언트는 `x64/MapleStory2.exe`가 들어 있는 상위 폴더를 지정합니다.
 5. 서버 목록이 비어 있으면 **서버 추가**에서 전달받은 테스트 서버 이름, 주소, 포트를 입력합니다. 서버를 선택하고 게임 실행을 누릅니다. 설치에 동의하면 Wine Staging 11.21(약 228 MB)을 자동으로 내려받습니다. Rosetta가 필요하다는 안내가 나오면 [Apple의 절차](https://support.apple.com/ko-kr/102527)에 따라 설치한 뒤 다시 시도합니다.
 

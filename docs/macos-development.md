@@ -51,3 +51,10 @@
 - ARM64 프리뷰는 Electron Fuse 적용을 끝낸 앱 전체를 ad-hoc으로 서명합니다. DMG에서 복사한 앱과 ZIP을 풀어 얻은 앱에 엄격한 재귀 서명 검증을 적용하며, 복사한 앱의 렌더러와 preload 초기화도 확인한 뒤 아티팩트를 게시합니다. Developer ID 공증과 다운로드 후 Finder에서의 첫 실행은 별도로 확인해야 합니다.
 - 기존 Wine 11.21 URL은 공급처 파일명 변경 후 HTTP 404를 반환했습니다. 새 URL의 릴리스 메타데이터에 표시된 크기와 SHA-256이 기존 검증값과 일치해 URL만 교체했습니다.
 - 빌드 커밋 `2868538`. [검증 실행](https://github.com/KMS2-Buggy/launcher/actions/runs/48925893875) · [DMG·ZIP·SHA256SUMS](https://github.com/KMS2-Buggy/launcher/actions/runs/48925893875/artifacts/16595612236). 만료 예정 2026-12-26 12:37 KST.
+
+## 2026-12-13 · 2.0.3-r5
+
+- r2 프리뷰에서 실기기 서버 접속과 캐릭터 선택 화면 확인. r5에 잘못 첨부한 r2 파일 3개는 SHA-256 확인 후 회수.
+- kr-2.0.3-r5 (3291659)를 통합한 1b8bc49에서 클라이언트 업데이트 UI, 다운로드 중 실행 방지, macOS 전용 실행 및 진단 유지.
+- [빌드](https://github.com/KMS2-Buggy/launcher/actions/runs/49115212133)에서 DMG·ZIP 서명, 앱 시작, Wine 및 Windows 프로세스, Windows 설치 파일 생성 확인. [배포](https://github.com/KMS2-Buggy/launcher/actions/runs/49115657217)에서 ZIP 내부 app.asar 버전 및 릴리즈 자산 해시 확인. 기존 Windows 자산 유지.
+- r5 실기기 접속·플레이 재검증, Developer ID 공증 및 macOS 런처 자동 업데이트는 남은 작업.
